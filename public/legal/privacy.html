@@ -18,7 +18,7 @@
 <body>
 <main>
 <h1>Privacy Policy</h1>
-<p><small>Version 2026-11-15 · Effective: [EFFECTIVE DATE]</small></p>
+<p><small>Version 2026-11-30 · Effective: [EFFECTIVE DATE]</small></p>
 <p class="note">Draft prepared for review. Fill in the bracketed details and have it checked by a Nigerian lawyer or an NDPC-licensed Data Protection Compliance Organisation before launch.</p>
 
 <p>This policy explains how Force Life ("the game", "we", "us") collects and uses personal data, in line with the Nigeria Data Protection Act 2023 (NDPA) and the regulations and directives of the Nigeria Data Protection Commission (NDPC).</p>
@@ -30,24 +30,25 @@ Email: <strong>[CONTACT EMAIL]</strong> · Data Protection Officer: <strong>[DPO
 <h2>2. What we collect, why, and our lawful basis</h2>
 <div class="wrap"><table>
 <tr><th>Data</th><th>Purpose</th><th>Lawful basis (NDPA s.25)</th><th>Kept for</th></tr>
-<tr><td>Email address; password (held only as a secure hash by Google Firebase Authentication; we never see it)</td><td>Create and secure your account; sign-in</td><td>Contract</td><td>Until you delete your account</td></tr>
+<tr><td>Email address; password (held only as a secure hash by Supabase Auth; we never see it)</td><td>Create and secure your account; sign-in</td><td>Contract</td><td>Until you delete your account</td></tr>
 <tr><td>Username, display name, department, level, skin tone</td><td>Your public profile in the game</td><td>Contract</td><td>Until you delete your account</td></tr>
 <tr><td>Confirmation that you passed the 18+ age check, and the version and time you accepted these terms</td><td>Keep under-18s out; prove consent</td><td>Legal obligation</td><td>Until you delete your account</td></tr>
 <tr><td>Messages, posts, photos and snaps you create</td><td>Deliver them to the people you choose, or show them in feeds</td><td>Contract</td><td>Posts: until you delete them or your account. Messages: kept for the other person until they delete their account too, then deleted. Unopened snaps: 30 days; opened snaps are deleted immediately</td></tr>
 <tr><td>Game progress (money, tokens, missions, time, position); last time online</td><td>Save progress; show friends when you are online</td><td>Contract</td><td>Until you delete your account</td></tr>
+<tr><td>Live position of your character on the game map, your display name and your character’s appearance, while you play signed in</td><td>Show you to other players on campus (live campus)</td><td>Contract</td><td>Not stored: passed between players in real time and gone when you leave the game</td></tr>
 <tr><td>People you block; reports you file or that are filed about you</td><td>Keep players safe and enforce the Terms</td><td>Legitimate interest (safety)</td><td>Blocks: until you remove them. Reports: 12 months</td></tr>
 </table></div>
 <p>We do <strong>not</strong> collect your date of birth (it is checked on your device and discarded), location, contacts, phone camera or microphone. Photos in the game are pictures of the game world. We do not sell personal data, show targeted advertising, or make decisions about you by automated means that have legal or similar effects.</p>
 <p>Giving your email and accepting these terms is required to create an account; without them you can still explore the campus without an account.</p>
 
 <h2>3. Device storage</h2>
-<p>The game stores small amounts of data in your browser: your settings, your sign-in session (managed by Firebase), and, in offline mode, your account and chats. This storage is strictly necessary for the game to work. Clearing your browser data removes it.</p>
+<p>The game stores small amounts of data in your browser: your settings, your sign-in session (managed by Supabase), and, in offline mode, your account and chats. This storage is strictly necessary for the game to work. Clearing your browser data removes it.</p>
 
 <h2>4. Who we share data with</h2>
-<p>Other players see your public profile, your posts and your online status, and the people you message see your messages. Our service provider Google LLC (Firebase Authentication, Cloud Firestore and Firebase Hosting) processes data on our behalf under the Firebase Data Processing and Security Terms. We may disclose data where Nigerian law requires it, for example to comply with a lawful order.</p>
+<p>Other players see your public profile, your posts, your online status and, while you play signed in, your character moving on the campus map. The people you message see your messages. Our service providers Supabase, Inc. (accounts, database and real-time messaging) and Vercel Inc. (website hosting) process data on our behalf under their data processing agreements. We may disclose data where Nigerian law requires it, for example to comply with a lawful order.</p>
 
 <h2>5. Transfers outside Nigeria</h2>
-<p>Firebase stores data in data centres that may be outside Nigeria ([FIRESTORE REGION, e.g. europe-west1]). We transfer data on the basis of appropriate safeguards under NDPA sections 41–43, namely Google's data processing terms and standard contractual clauses, and Google's security certifications. Ask us for details.</p>
+<p>Supabase stores data in a data centre in London, United Kingdom (AWS eu-west-2), and Vercel serves the website from data centres worldwide. We transfer data on the basis of appropriate safeguards under NDPA sections 41–43, namely our providers' data processing agreements with standard contractual clauses, and their security certifications. Ask us for details.</p>
 
 <h2>6. Children</h2>
 <p>Force Life accounts are for people aged 18 and over. Sign-up checks your age and refuses anyone younger. If we learn that an account belongs to someone under 18, we delete it. Parents or guardians can contact us at [CONTACT EMAIL].</p>

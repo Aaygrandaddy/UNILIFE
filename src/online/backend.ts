@@ -77,7 +77,7 @@ export interface Snap {
 }
 
 /** Bump when the Terms or Privacy Policy change; stored with each player's consent. */
-export const POLICY_VERSION = '2026-11-15';
+export const POLICY_VERSION = '2026-11-30';
 /** Accounts are for adults only (no children's data under the NDPA). */
 export const MIN_AGE = 18;
 
@@ -122,6 +122,37 @@ export interface Backend {
   deleteAccount(password: string): Promise<void>;
   /** Everything stored about the signed-in player, for access and portability requests. */
   exportData(): Promise<Record<string, unknown>>;
+  /** Live campus: share your position and see other signed-in players (online only). */
+  joinCampus?(me: CampusPeer, on: CampusHandlers): CampusLink;
+}
+
+/** Where a player is right now. Sent a few times a second while they move. */
+export interface CampusState {
+  x: number;
+  z: number;
+  yaw: number;
+  speed: number;
+  /** vehicle kind and paint when driving */
+  car?: { kind: string; color: string } | null;
+  /** inside a building (hidden from others) */
+  inside?: boolean;
+}
+export interface CampusPeer {
+  uid: string;
+  name: string;
+  look: unknown;
+}
+export interface CampusHandlers {
+  join(p: CampusPeer): void;
+  leave(uid: string): void;
+  state(uid: string, s: CampusState): void;
+}
+export interface CampusLink {
+  /** false when not connected yet (nothing was sent) */
+  send(s: CampusState): boolean;
+  /** Update your name or look for everyone. */
+  update(me: CampusPeer): void;
+  leave(): void;
 }
 
 export const isBlocked = (me: Profile | null, uid: string) => !!me?.blocked?.includes(uid);

@@ -49,7 +49,7 @@ export class Vehicle {
   ai?: { pts: THREE.Vector2[]; idx: number; loop: boolean; cruise: number; stopAtEnd?: boolean; arrived?: boolean };
   private wheelR = 0.34;
 
-  constructor(public kind: VKind, color: string, public label: string) {
+  constructor(public kind: VKind, public color: string, public label: string) {
     this.spec = SPECS[kind];
     this.head = new THREE.MeshStandardMaterial({ color: '#fffbe8', emissive: '#fff2c4', emissiveIntensity: 0.1 });
     this.group.add(this.body);

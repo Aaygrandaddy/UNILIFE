@@ -17,7 +17,8 @@ import { Input } from './input';
 import { Hud, naira, toBlip, type Blip } from './hud';
 import { Missions, dailyTasks, type DailyKind } from './missions';
 import { angleDiff, clamp, pointInBoxes, resolveCircle, separate } from './physics';
-import { createBackend } from './online/backend';
+import { createBackend, type CampusLink } from './online/backend';
+import { RemotePlayers } from './remote';
 import { Rides, TOKEN_PRICE_NAIRA, type Place } from './rides';
 import { Phone } from './phone';
 import { clockText } from './hud';
@@ -138,6 +139,7 @@ async function boot() {
     // no saved look on this device
   }
   let player = new Human(playerLook);
+  let campus: CampusLink | null = null;
   /** Rebuild the player model with a new look, in place. */
   function setPlayerLook(look: HumanLook) {
     playerLook = look;
@@ -150,6 +152,7 @@ async function boot() {
       old.group.parent.add(player.group);
       old.group.parent.remove(old.group);
     }
+    if (campus && backend.me) campus.update({ uid: backend.me.uid, name: backend.me.displayName, look });
     try {
       localStorage.setItem('forcelife.look.v1', JSON.stringify(look));
     } catch {
@@ -212,6 +215,33 @@ async function boot() {
   progress.value = 92;
   loadingText.textContent = 'Connecting your phone…';
   const backend = await createBackend();
+  const remotes = new RemotePlayers(scene);
+  // live campus: what we last told other players, so we only send when something changes
+  let campusSent = { x: 0, z: 0, yaw: 0, car: '', inside: false, at: 0 };
+  function shareCampus(now: number) {
+    if (!campus) return;
+    const p = player.group.position;
+    const car = driving ?? (rides.riding ? rides.vehicle : null);
+    const yaw = car ? car.yaw : playerYaw;
+    const carKey = car ? car.kind + car.color : '';
+    const moved = Math.hypot(p.x - campusSent.x, p.z - campusSent.z) > 0.08 || Math.abs(yaw - campusSent.yaw) > 0.06;
+    const changed = carKey !== campusSent.car || !!indoors !== campusSent.inside;
+    const since = now - campusSent.at;
+    // twice a second while moving, every 4 s while still (so others know we are here)
+    if (remotes.newcomer) remotes.newcomer = false;
+    else if (!changed && (moved ? since < 500 : since < 4000)) return;
+    const sent = campus.send({
+      x: +p.x.toFixed(2),
+      z: +p.z.toFixed(2),
+      yaw: +yaw.toFixed(3),
+      speed: +(car ? car.speed : playerSpeed).toFixed(2),
+      car: car ? { kind: car.kind, color: car.color } : null,
+      inside: !!indoors,
+    });
+    if (!sent) return;
+    campusSent = { x: p.x, z: p.z, yaw, car: carKey, inside: !!indoors, at: now };
+    remotes.setHidden(backend.me?.blocked ?? []);
+  }
   await step(95, 'Opening the gates…', () => renderer.compile(scene, camera));
 
   // ---------- game state ----------
@@ -864,6 +894,9 @@ async function boot() {
     hud.setPrompt(prompt);
     hud.setSpeed(driving ? kmh : rides.riding && rides.vehicle ? Math.abs(rides.vehicle.speed) * 3.6 : null);
     phone.tick();
+    remotes.update(dt, camera.position);
+    shareCampus(performance.now());
+    if (!indoors) for (const o of remotes.positions()) blips.push(toBlip(new THREE.Vector3(o.x, 0, o.z), '#ffffff'));
     const heading = driving ? driving.yaw : playerYaw;
     const mp = indoors ? pois[indoors.building] : p;
     hud.drawMap(mp.x, mp.z, camYaw, heading, blips);
@@ -1048,10 +1081,17 @@ async function boot() {
     if (!p) {
       loadedFor = '';
       saveReady = false;
+      campus?.leave();
+      campus = null;
+      remotes.clear();
       return;
     }
     if (loadedFor === p.uid) return;
     loadedFor = p.uid;
+    campus?.leave();
+    remotes.clear();
+    remotes.setHidden(p.blocked ?? []);
+    campus = backend.joinCampus?.({ uid: p.uid, name: p.displayName, look: playerLook }, remotes) ?? null;
     saveReady = false;
     try {
       const d = await backend.loadSave();
@@ -1116,6 +1156,7 @@ async function boot() {
         },
         missionTitle: () => document.getElementById('mission-title')?.textContent ?? '',
         getLook: () => playerLook,
+        remotes: () => remotes.positions(),
         hudMode: (mode: 'full' | 'play' | 'clean') => {
           document.body.dataset.film = mode;
         },

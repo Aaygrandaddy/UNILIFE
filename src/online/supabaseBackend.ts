@@ -1,5 +1,5 @@
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
-import { USERNAME_RE, type Backend, type ChatSummary, type Message, type Post, type PostKind, type Profile, type ReportInput, type SaveData, type SignUpInput, type Snap, type Unsub } from './backend';
+import { USERNAME_RE, type Backend, type CampusHandlers, type CampusLink, type CampusPeer, type CampusState, type ChatSummary, type Message, type Post, type PostKind, type Profile, type ReportInput, type SaveData, type SignUpInput, type Snap, type Unsub } from './backend';
 
 /** A message to show the player that is good news, not an error (e.g. "check your email"). */
 export class Notice extends Error {
@@ -236,5 +236,68 @@ export class SupabaseBackend implements Backend {
     const { data, error } = await this.sb.rpc('export_my_data');
     if (error) throw new Error(friendly(error));
     return data as Record<string, unknown>;
+  }
+
+  /**
+   * Private Realtime channel "campus": presence says who is on campus (name + look),
+   * broadcast carries positions. Only signed-in players can join (RLS on realtime.messages).
+   */
+  joinCampus(me: CampusPeer, on: CampusHandlers): CampusLink {
+    let closed = false;
+    let ch: RealtimeChannel | null = null;
+    let ready = false;
+    let current = me;
+    const known = new Set<string>();
+    const start = async () => {
+      const { data } = await this.sb.auth.getSession();
+      if (closed) return;
+      await this.sb.realtime.setAuth(data.session?.access_token ?? null);
+      ch = this.sb.channel('campus', { config: { private: true, presence: { key: me.uid }, broadcast: { self: false } } });
+      ch.on('presence', { event: 'sync' }, () => {
+        const state = ch!.presenceState<{ name: string; look: unknown }>();
+        const now = new Set<string>();
+        for (const [uid, metas] of Object.entries(state)) {
+          if (uid === me.uid || !metas.length) continue;
+          now.add(uid);
+          const m = metas[metas.length - 1];
+          on.join({ uid, name: String(m.name ?? ''), look: m.look });
+        }
+        for (const uid of known) if (!now.has(uid)) on.leave(uid);
+        known.clear();
+        for (const u of now) known.add(u);
+      });
+      ch.on('broadcast', { event: 'pos' }, ({ payload }) => {
+        const p = payload as { uid?: unknown; s?: CampusState };
+        if (typeof p?.uid === 'string' && p.uid !== me.uid && known.has(p.uid) && p.s) on.state(p.uid, p.s);
+      });
+      ch.subscribe(async (status, err) => {
+        if (status === 'CHANNEL_ERROR') console.warn('Live campus unavailable:', err?.message ?? status);
+        if (status === 'SUBSCRIBED') {
+          ready = true;
+          await ch!.track({ name: current.name, look: current.look });
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          ready = false;
+        }
+      });
+    };
+    start();
+    return {
+      send: (s) => {
+        if (!ready || !ch) return false;
+        ch.send({ type: 'broadcast', event: 'pos', payload: { uid: me.uid, s } });
+        return true;
+      },
+      update: (m) => {
+        current = m;
+        if (ready && ch) ch.track({ name: m.name, look: m.look });
+      },
+      leave: () => {
+        closed = true;
+        ready = false;
+        for (const uid of known) on.leave(uid);
+        known.clear();
+        if (ch) this.sb.removeChannel(ch);
+      },
+    };
   }
 }
