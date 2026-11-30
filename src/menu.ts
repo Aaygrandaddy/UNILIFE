@@ -97,6 +97,8 @@ export class Menu {
         <tr><th scope="row">Horn</th><td><kbd>Q</kbd> · HORN (while driving)</td></tr>
         <tr><th scope="row">Phone</th><td><kbd>P</kbd> · 📱 (chat, snaps, photos, posts, Waka rides)</td></tr>
         <tr><th scope="row">Ride camera</th><td><kbd>C</kbd> while riding</td></tr>
+        <tr><th scope="row">Start or end a job</th><td><kbd>J</kbd> · JOB (Keke Hustle, Caf Delivery, Time Trial)</td></tr>
+        <tr><th scope="row">Campus map and waypoints</th><td><kbd>G</kbd> · MAP</td></tr>
         <tr><th scope="row">Menu</th><td><kbd>M</kbd> · ⚙</td></tr>
       </table>
       <h3>Base rules</h3>
@@ -104,7 +106,14 @@ export class Menu {
         <li>Speed limit on base is 40 km/h.</li>
         <li>At 6:00 PM the bugle sounds for Retreat: stand still until the flag is down.</li>
         <li>Curfew is 10:00 PM. Be back at Hostel B.</li>
-        <li>Break the rules and the Provost fines you. Three strikes and you are escorted back to your hall.</li>
+        <li>Break the rules and the Provost fines you. Two strikes and a Provost patrol chases you: outrun it or hide indoors. If it catches you, or you get a third strike, you are arrested and escorted back to your hall.</li>
+      </ul>
+      <h3>Hustles and side activities</h3>
+      <ul>
+        <li><strong>Keke Hustle</strong>: take a keke from the gate car park (yellow K) and press <kbd>J</kbd>. Pick students up and drop them off. Fast rides earn tips.</li>
+        <li><strong>Caf Delivery</strong>: stand outside the Cafeteria (green D) and press <kbd>J</kbd>. Deliver three hot orders before each timer runs out.</li>
+        <li><strong>Aero Club Time Trial</strong>: drive to the race start on the Base Access Road outside the gate (pink R) and press <kbd>J</kbd>. Gold, silver and bronze medals pay out.</li>
+        <li><strong>Lost ID cards</strong>: 20 glowing blue cards are hidden around base. Find them all for a big reward.</li>
       </ul>
       <p class="muted">Force Life is set on a fictional campus. It is not affiliated with any real institution or with the Nigerian Air Force.</p>`;
   }
@@ -185,18 +194,18 @@ export class Menu {
     this.body.innerHTML = `
       <h2>About Force Life</h2>
       <p>Version ${__APP_VERSION__} · Early access</p>
-      <p>© 2026 [OWNER NAME]. All rights reserved. Game code, design, generated art, music and sound are original works protected by the Copyright Act 2022.</p>
+      <p>© 2026 Aaron Adams. All rights reserved. Game code, design, generated art, music and sound are original works protected by the Copyright Act 2022.</p>
       <p>Force Life is set on a fictional campus. Places, people, businesses and organisations in the game are fictional and are not affiliated with any real institution or with the Nigerian Air Force.</p>
       <h3>Open-source software</h3>
       <p>Force Life is built with these open-source projects, used under their licences:</p>
       <ul>
         <li>three.js (MIT License) — 3D graphics</li>
-        <li>Firebase JavaScript SDK (Apache License 2.0) — accounts and online play</li>
+        <li>Supabase JavaScript client (MIT License) — accounts and online play</li>
         <li>Oswald and Inter typefaces (SIL Open Font License 1.1), via Fontsource</li>
       </ul>
       <p><a href="./licenses.txt" target="_blank" rel="noopener">Full licence texts for all included packages</a></p>
       <h3>Contact</h3>
-      <p>Questions, privacy requests or copyright concerns: [CONTACT EMAIL]</p>`;
+      <p>Questions, privacy requests or copyright concerns: adamuaaron22@gmail.com</p>`;
   }
 
   private async legal(page: 'terms' | 'privacy') {

@@ -29,6 +29,10 @@ export interface SaveData {
   dailyDay?: number;
   dailyDone?: number;
   look?: import('../human').HumanLook;
+  /** side activities: ID cards found, race best, medals, totals */
+  acts?: import('../activities').ActivitySave;
+  /** progress on the current story step (Week Two) */
+  progress?: number;
 }
 
 export interface ReportInput {

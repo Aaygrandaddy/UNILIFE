@@ -19,6 +19,8 @@ import { Missions, dailyTasks, type DailyKind } from './missions';
 import { angleDiff, clamp, pointInBoxes, resolveCircle, separate } from './physics';
 import { createBackend, type CampusLink } from './online/backend';
 import { RemotePlayers } from './remote';
+import { Activities, ID_SPOTS, RACE_START, type ActivityEvent } from './activities';
+import { CampusMap } from './campusmap';
 import { Rides, TOKEN_PRICE_NAIRA, type Place } from './rides';
 import { Phone } from './phone';
 import { clockText } from './hud';
@@ -293,9 +295,44 @@ async function boot() {
   input.bindTap($('interact-button'), 'KeyE');
   input.bindTap($('vehicle-button'), 'KeyF');
   input.bindTap($('horn-button'), 'KeyQ');
+  input.bindTap($('job-button'), 'KeyJ');
+  input.bindTap($('map-button'), 'KeyG');
 
   // ---------- rides and phone ----------
   const rides = new Rides(scene, vehicles, (t) => hud.toast(t, 4200));
+  pois['keke-park'] = new THREE.Vector3(22, 0, 236);
+  pois['race-start'] = RACE_START.clone();
+  const activities = new Activities({
+    scene,
+    pois,
+    colliders,
+    vehicles,
+    sound,
+    player: () => ({ pos: player.group.position, speed: playerSpeed, driving, indoors: !!indoors, onCampus: onCampus(player.group.position) }),
+    pay: (n) => (state.money += n),
+    toast: (t, ms) => hud.toast(t, ms ?? 3600),
+    banner: (t, x, ms) => hud.showBanner(t, x, ms ?? 5000),
+    event: (k) => storyEvent(k),
+    save: () => queueMicrotask(() => saveNow()),
+    alert: () => state.alert,
+    holdAlert: () => (state.alertCooldown = Math.max(state.alertCooldown, 8)),
+    arrest: () => arrest(),
+    clearAlert: () => {
+      state.alert = 0;
+      state.speeding = 0;
+    },
+  });
+  /** Week Two steps count activities (fares, deliveries, ID cards, medals). */
+  function storyEvent(kind: ActivityEvent) {
+    if (kind === 'fare') dailyEvent('fare');
+    if (kind === 'delivery') dailyEvent('delivery');
+    const m = missions.available(state.day);
+    if (!m?.needs || m.needs.event !== kind) return;
+    missions.progress++;
+    if (missions.progress >= m.needs.n) completeStep();
+    else hud.toast(`${m.title}: ${missions.progress}/${m.needs.n}`, 2500);
+  }
+  const campusMap = new CampusMap();
   const places: Place[] = [
     ...BUILDINGS.map((b) => ({ id: b.id, name: b.name, pos: pois[b.id] })),
     { id: 'parade', name: 'Parade Ground', pos: pois.parade },
@@ -452,23 +489,27 @@ async function boot() {
     state.money -= fine;
     state.alertCooldown = 35;
     hud.toast(msg, 4200);
-    if (state.alert >= 3) {
-      state.money -= 5000;
-      exitVehicle(true);
-      const h = hallPoi();
-      player.group.position.set(h.x + 2, 0, h.z);
-      state.alert = 0;
-      state.speeding = 0;
-      state.curfew = 0;
-      if (indoors) {
-        indoors.group.visible = false;
-        indoors = null;
-        for (const l of roomLights) scene.remove(l);
-        camera.far = 6000;
-        camera.updateProjectionMatrix();
-      }
-      hud.showBanner('ARRESTED BY THE PROVOST', `${naira(5000)} fine. You were escorted back to Hostel B.`);
+    if (state.alert >= 3) arrest();
+  }
+
+  /** Taken in by the Base Provost: fine, escorted back to the hostel, stars cleared. */
+  function arrest() {
+    activities.reset();
+    state.money -= 5000;
+    exitVehicle(true);
+    const h = hallPoi();
+    player.group.position.set(h.x + 2, 0, h.z);
+    state.alert = 0;
+    state.speeding = 0;
+    state.curfew = 0;
+    if (indoors) {
+      indoors.group.visible = false;
+      indoors = null;
+      for (const l of roomLights) scene.remove(l);
+      camera.far = 6000;
+      camera.updateProjectionMatrix();
     }
+    hud.showBanner('ARRESTED BY THE PROVOST', `${naira(5000)} fine. You were escorted back to Hostel B.`);
   }
 
   function completeStep() {
@@ -599,6 +640,8 @@ async function boot() {
     }
 
     if (input.tap('KeyH')) helpEl.hidden = !helpEl.hidden;
+    if (input.tap('KeyG')) campusMap.toggle();
+    if (input.tap('KeyJ') && !phone.open) activities.pressJ();
 
     // camera look
     lookDXFrame = input.lookDX;
@@ -799,14 +842,17 @@ async function boot() {
         }
         if (here && retreatActive) prompt = 'RETREAT: stand still until the flag is down';
         else if (here && before) prompt = 'Wait here. Retreat starts at 6:00 PM.';
+      } else if (m.needs) {
+        // completed by activities (see storyEvent); ID cards also count if every card is already found
+        if (m.needs.event === 'idcard' && activities.idsFound >= ID_SPOTS.length) completeStep();
       } else if (!m.interaction && nearest < radius) {
         if (driving) prompt = prompt || 'Get out of the vehicle (F) to continue';
         else completeStep();
       }
       const cur = missions.available(state.day);
-      hud.setMission(cur ? cur.title : null, cur ? cur.text : '');
+      hud.setMission(cur ? cur.title : null, cur ? cur.text + (cur.needs ? ` (${missions.progress}/${cur.needs.n})` : '') : '');
     } else if (missions.current) hud.setMission('Story continues tomorrow', 'Do today’s daily tasks, explore, or sleep in your bunk at Hostel B to skip to morning.');
-    else hud.setMission('Free roam', 'Your first week is done. Complete daily tasks to earn money.');
+    else hud.setMission('Free roam', 'Week Two is done. Hustle, race for a better time, find every lost ID card and do daily tasks.');
     // daily tasks: visits complete on arrival (on foot); list them under the objective
     const today = dailyTasks(state.day);
     today.forEach((t, i) => {
@@ -890,6 +936,21 @@ async function boot() {
       phoneApp: phone.currentApp,
     });
     tutorialMoved = 0;
+    // side activities: hustles, the time trial, lost ID cards, Provost pursuits
+    const act = activities.update(dt);
+    blips.push(...act.blips);
+    hud.setJob(act.status);
+    const offer = activities.offer();
+    if (offer && !prompt) prompt = offer;
+    else if (offer && prompt === 'Press F to get out') prompt = `${offer} · F to get out`;
+    else if (offer && prompt.startsWith('Press E to enter')) prompt = `${prompt} · ${offer.replace('Press J to do ', 'J: ')}`;
+    if (campusMap.waypoint) {
+      blips.push({ x: campusMap.waypoint.x, z: campusMap.waypoint.z, color: '#c084fc' });
+      if (!indoors && campusMap.reached(p.x, p.z)) {
+        sound.ping();
+        hud.toast('Waypoint reached.');
+      }
+    }
     hud.setLocation(locate(p.x, p.z));
     hud.setPrompt(prompt);
     hud.setSpeed(driving ? kmh : rides.riding && rides.vehicle ? Math.abs(rides.vehicle.speed) * 3.6 : null);
@@ -900,6 +961,7 @@ async function boot() {
     const heading = driving ? driving.yaw : playerYaw;
     const mp = indoors ? pois[indoors.building] : p;
     hud.drawMap(mp.x, mp.z, camYaw, heading, blips);
+    campusMap.draw(hud.baseMap, Hud.HALF, Hud.PX, { x: mp.x, z: mp.z, heading }, blips);
   }
 
   const sunDir = new THREE.Vector3();
@@ -1038,6 +1100,8 @@ async function boot() {
     dailyDay: state.dailyDay,
     dailyDone: state.dailyDone,
     look: playerLook,
+    acts: activities.toSave(),
+    progress: missions.progress,
   });
   let lastSave = 0;
   // Never save until this player's progress has been loaded, or a fresh state would overwrite it.
@@ -1072,6 +1136,8 @@ async function boot() {
     state.dailyDay = d.dailyDay ?? state.day;
     state.dailyDone = d.dailyDone ?? 0;
     if (d.look) setPlayerLook(d.look);
+    activities.load(d.acts);
+    missions.progress = d.progress ?? 0;
     missions.late = false;
     player.group.position.set(d.x, 0, d.z);
     resolveCircle(player.group.position, 0.35, colliders);
@@ -1157,6 +1223,9 @@ async function boot() {
         missionTitle: () => document.getElementById('mission-title')?.textContent ?? '',
         getLook: () => playerLook,
         remotes: () => remotes.positions(),
+        acts: activities,
+        campusMap,
+        missions,
         hudMode: (mode: 'full' | 'play' | 'clean') => {
           document.body.dataset.film = mode;
         },

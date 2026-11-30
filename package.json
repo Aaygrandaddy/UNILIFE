@@ -1,6 +1,6 @@
 {
   "name": "force-life",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Force Life: open-world Nigerian campus game",
   "scripts": {
     "dev": "vite",

@@ -1,3 +1,5 @@
+import type { ActivityEvent } from './activities';
+
 export interface Step {
   id: string;
   title: string;
@@ -20,6 +22,8 @@ export interface Step {
   advanceTo?: number;
   /** Completion waits for this event to finish (the Retreat ceremony). */
   waitFor?: 'retreat';
+  /** Completed by doing an activity this many times (Keke fares, deliveries, ID cards, a race medal). */
+  needs?: { event: ActivityEvent; n: number };
 }
 
 const h = (hour: number, min = 0) => hour * 60 + min;
@@ -113,10 +117,19 @@ export const WEEK_ONE: Step[] = [
   { id: 'week-done', day: 6, title: 'Week One Complete', text: 'Go back to Hostel B and rest. Your first week is done!', targets: ['hostelB'], doneText: 'Week One complete! Keep doing daily tasks to earn money.', reward: 10000 },
 ];
 
-export const STORY: Step[] = [...DAY_ONE, ...WEEK_ONE];
+/** Week Two: money runs low, so you hustle (Days 8–12). */
+export const WEEK_TWO: Step[] = [
+  { id: 'allowance', day: 7, title: 'Allowance Is Low', text: 'Your allowance won’t land until Friday. Emeka, a 300-level student, says the Keke Hustle pays. Take a keke from the gate car park and press J to start. Complete 3 fares.', targets: ['keke-park'], needs: { event: 'fare', n: 3 }, doneText: 'Three fares done. Emeka says you drive like a real Kaduna keke man.', reward: 2000 },
+  { id: 'caf-rush', day: 8, title: 'Lunch Rush', text: 'Mama Blessing is short-staffed at lunchtime. Stand outside the Cafeteria and press J for Caf Delivery. Deliver 2 orders while they are hot.', targets: ['cafeteria'], needs: { event: 'delivery', n: 2 }, doneText: 'Mama Blessing gave you free puff-puff for your trouble.', reward: 1500 },
+  { id: 'lost-ids', day: 9, title: 'Lost and Found', text: 'Student Affairs says freshers keep dropping their ID cards around base. Find 5 lost ID cards: look for the glowing blue cards.', targets: [], needs: { event: 'idcard', n: 5 }, doneText: 'Student Affairs posted your name on the notice board as Fresher of the Week.', reward: 2500 },
+  { id: 'aero-club', day: 10, title: 'Aero Club Trials', text: 'The Aero Club needs drivers for the airshow convoy. Drive any vehicle to the race start on the Base Access Road outside the gate (pink R on the radar), press J, and win a medal.', targets: ['race-start'], needs: { event: 'race-medal', n: 1 }, doneText: 'You made the convoy team! The airshow is tomorrow morning.', reward: 3000 },
+  { id: 'airshow', day: 11, title: 'Airshow Day', text: 'The airshow convoy leaves from Hangar 1. Be on the apron before 10:00 AM. Stay out of trouble with the Provost.', targets: ['hangar'], deadline: d(11, 10), lateText: 'The convoy left without you, but you watched the flypast from the fence.', doneText: 'Week Two complete! Jets roared over the apron and the Rector shook your hand.', reward: 15000 },
+];
+
+export const STORY: Step[] = [...DAY_ONE, ...WEEK_ONE, ...WEEK_TWO];
 
 // ---------- daily tasks: three a day from Day 2, a reason to come back ----------
-export type DailyKind = 'visit' | 'atm' | 'food' | 'retreat' | 'yarn' | 'waka';
+export type DailyKind = 'visit' | 'atm' | 'food' | 'retreat' | 'yarn' | 'waka' | 'fare' | 'delivery';
 export interface DailyTask {
   key: string;
   kind: DailyKind;
@@ -136,6 +149,8 @@ const DAILY_POOL: DailyTask[] = [
   { key: 'retreat', kind: 'retreat', text: 'Stand for Retreat at the Parade Ground', reward: 1000 },
   { key: 'yarn', kind: 'yarn', text: 'Post on Yarn', reward: 300 },
   { key: 'waka', kind: 'waka', text: 'Take a Waka ride', reward: 600 },
+  { key: 'fare', kind: 'fare', text: 'Drive a Keke Hustle fare', reward: 700 },
+  { key: 'delivery', kind: 'delivery', text: 'Do a Caf Delivery run', reward: 700 },
 ];
 
 /** The same three tasks for everyone on a given day. */
@@ -152,6 +167,8 @@ export function dailyTasks(day: number): DailyTask[] {
 export class Missions {
   idx = 0;
   late = false;
+  /** How many times the current step's activity has been done. */
+  progress = 0;
   constructor(public steps: Step[] = STORY) {}
 
   get current(): Step | null {
@@ -167,5 +184,6 @@ export class Missions {
   advance() {
     this.idx++;
     this.late = false;
+    this.progress = 0;
   }
 }

@@ -304,6 +304,36 @@ export class Sound {
     this.burst(o, t + 0.03, 'highpass', 3500, 0.15, 0.25);
   }
 
+  private sirenNodes: { gain: GainNode } | null = null;
+  /** Provost patrol siren: a rising and falling wail, louder when the patrol is close. */
+  siren(on: boolean, vol: number) {
+    const ctx = this.ctx;
+    if (!on) {
+      if (this.sirenNodes) this.sirenNodes.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
+      return;
+    }
+    if (!this.sirenNodes) {
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.value = 900;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.4;
+      const depth = ctx.createGain();
+      depth.gain.value = 320;
+      lfo.connect(depth).connect(osc.frequency);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 1800;
+      osc.connect(lp).connect(gain).connect(this.sfx);
+      osc.start();
+      lfo.start();
+      this.sirenNodes = { gain };
+    }
+    this.sirenNodes.gain.gain.setTargetAtTime(this.paused ? 0 : 0.06 * vol, ctx.currentTime, 0.15);
+  }
+
   // ---------- base life ----------
   whistle() {
     if (!this.live) return;

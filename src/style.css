@@ -1566,3 +1566,80 @@ body[data-film] .coach {
   font: 700 15px var(--body);
   cursor: pointer;
 }
+
+/* ---------- 0.8: activity status, campus map ---------- */
+.job-status {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(52, 211, 153, 0.16);
+  border-left: 3px solid #34d399;
+  font-weight: 700;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.job-status.chase {
+  background: rgba(239, 68, 68, 0.2);
+  border-left-color: #ef4444;
+  animation: chase-pulse 0.8s ease-in-out infinite alternate;
+}
+@keyframes chase-pulse {
+  to { background: rgba(37, 99, 235, 0.24); }
+}
+#campus-map {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  background: rgba(6, 10, 18, 0.86);
+  color: #fff;
+  font-family: Inter, system-ui, sans-serif;
+}
+#campus-map[hidden] { display: none; }
+#campus-map canvas {
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  cursor: crosshair;
+  touch-action: none;
+  max-width: 100%;
+}
+.cm-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(94vw, 900px);
+}
+.cm-head strong { font-family: Oswald, Inter, sans-serif; font-size: 1.3rem; letter-spacing: 0.06em; }
+.cm-head span { opacity: 0.75; font-size: 0.85rem; flex: 1; }
+.cm-close {
+  border: 0;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.cm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+.cm-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: -1px;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+}

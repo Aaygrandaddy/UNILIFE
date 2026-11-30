@@ -39,11 +39,24 @@ export class Hud {
   private toastTimer = 0;
   private bannerTimer = 0;
   private last: Record<string, string> = {};
-  private static readonly PX = 2; // base map pixels per metre
-  private static readonly HALF = 400; // metres covered by the base map in each direction
+  static readonly PX = 2; // base map pixels per metre
+  static readonly HALF = 400; // metres covered by the base map in each direction
+
+  private job = $('job-status');
 
   constructor() {
     this.base = this.drawBase();
+  }
+
+  get baseMap() {
+    return this.base;
+  }
+
+  /** Activity status line (hustle, race, pursuit) under the objective. */
+  setJob(text: string | null) {
+    this.set('job', this.job, text ?? '');
+    this.job.hidden = !text;
+    this.job.classList.toggle('chase', !!text && text.includes('PROVOST'));
   }
 
   private set(key: string, el: HTMLElement, text: string) {
